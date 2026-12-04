@@ -24,6 +24,7 @@ def test_setup_pins_loopback_aria2_and_the_four_nodes():
         assert repo in text
     assert "TORCH_CUDA_ARCH_LIST=\"8.9;12.0\"" in text
     assert "SageAttention.git@v2.2.0" in text
+    assert "transformers>=4.50.3,<5" in text
     assert "huggingface_hub[cli,hf_xet]>=0.32" in text
 
 
