@@ -36,13 +36,17 @@ def block_swap_for_vram(total_bytes: int) -> int:
     return BLOCK_SWAP_DEFAULT
 
 
+# Must match TORCH_CUDA_ARCH_LIST in scripts/setup-prod.sh.
+SAGE_COMPILED_ARCHS = frozenset({(8, 0), (8, 6), (8, 9), (9, 0), (12, 0)})
+
+
 def attention_mode(major: int, minor: int) -> str:
-    """``sageattn`` on the compiled 12.0 arch, ``sdpa`` otherwise.
+    """``sageattn`` on an arch SageAttention 2 was compiled for, ``sdpa`` otherwise.
 
     The third SageAttention release is never selected: this build does not
     ship it, and it is not part of the recipe.
     """
-    if (major, minor) == (12, 0):
+    if (major, minor) in SAGE_COMPILED_ARCHS:
         return "sageattn"
     return "sdpa"
 

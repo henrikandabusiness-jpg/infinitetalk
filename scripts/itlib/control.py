@@ -44,6 +44,29 @@ def _default_fetch(url: str, timeout: float) -> bool:
         return False
 
 
+DEFAULT_PID_FILE = os.path.join(os.environ.get("WORKSPACE_DIR", "/workspace"), "logs", "comfyui.pid")
+
+
+def comfy_alive(pid_file: str = DEFAULT_PID_FILE, proc_root: str = "/proc") -> bool:
+    """False only when the ComfyUI process recorded by setup-prod.sh is gone (or a zombie).
+
+    No pid file means ComfyUI was already listening before setup ran: keep waiting.
+    """
+    try:
+        with open(pid_file, encoding="utf-8") as handle:
+            pid = int(handle.read().strip())
+    except (OSError, ValueError):
+        return True
+    try:
+        with open(os.path.join(proc_root, str(pid), "status"), encoding="utf-8") as handle:
+            for line in handle:
+                if line.startswith("State:"):
+                    return line.split()[1] not in {"Z", "X"}
+    except OSError:
+        return False
+    return True
+
+
 def wait_comfy(
     host: str = "127.0.0.1",
     port: int = 8188,
@@ -51,19 +74,28 @@ def wait_comfy(
     sleep=None,
     clock=None,
     fetch=None,
+    alive=None,
 ) -> bool:
-    """Poll ``/system_stats`` until ComfyUI answers or the deadline passes."""
+    """Poll ``/system_stats`` until ComfyUI answers or the deadline passes.
+
+    Gives up at once when the ComfyUI process has exited: a crash at import
+    must not keep a paid GPU waiting for the whole deadline.
+    """
     if host not in {"127.0.0.1", "localhost"}:
         raise ValueError("ComfyUI is only contacted on loopback")
     sleep = time.sleep if sleep is None else sleep
     clock = time.monotonic if clock is None else clock
     fetch = _default_fetch if fetch is None else fetch
+    alive = comfy_alive if alive is None else alive
     deadline = clock() + timeout
     last_log = clock()
     url = f"http://{host}:{port}/system_stats"
     while True:
         if fetch(url, timeout=5):
             return True
+        if not alive():
+            print("ComfyUI exited before answering; see comfyui.log", flush=True)
+            return False
         now = clock()
         if now >= deadline:
             return False

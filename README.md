@@ -1,6 +1,6 @@
 # InfiniteTalk — worker ComfyUI (MASSCONTENT)
 
-Worker GPU pour la vidéo parlante InfiniteTalk Single. L'image Docker contient ComfyUI, quatre custom nodes et SageAttention 2 compilée pour les cartes Blackwell. Les poids (~33 Go) et tous les secrets arrivent au démarrage, par variables d'environnement. Rien de confidentiel n'est écrit dans ce dépôt.
+Worker GPU pour la vidéo parlante InfiniteTalk Single. L'image Docker contient ComfyUI, quatre custom nodes et SageAttention 2 compilée pour toutes les cartes louées (A100, 3090, L4, 4090, H100, 5090). Les poids (~33 Go) et tous les secrets arrivent au démarrage, par variables d'environnement. Rien de confidentiel n'est écrit dans ce dépôt.
 
 ## Architecture
 
@@ -26,8 +26,8 @@ Deux étages, bases `pytorch/pytorch:2.7.1-cuda12.8-cudnn9-devel` puis `runtime`
 
 | Étage | Rôle |
 | --- | --- |
-| build | `IT_ENV_ONLY=1 scripts/setup-prod.sh`. Clone ComfyUI dans `/workspace/ComfyUI`, venv `/workspace/venv` (`--system-site-packages`), les quatre nodes et leurs requirements, SageAttention **2.2.0** compilée avec `TORCH_CUDA_ARCH_LIST=12.0`, `huggingface_hub[cli,hf_xet]>=0.32`. Le build échoue si `import sageattention` ou `import hf_xet` échoue. |
-| runtime | Copie `/workspace`, installe `git ffmpeg aria2 wget curl libgl1 libglib2.0-0 libsm6 libxext6 libxrender1`. Le build échoue si `import cv2` échoue. |
+| build | `IT_ENV_ONLY=1 scripts/setup-prod.sh`. Clone ComfyUI dans `/workspace/ComfyUI`, venv `/workspace/venv` (`--system-site-packages`), les quatre nodes et leurs requirements, SageAttention **2.2.0** compilée avec `TORCH_CUDA_ARCH_LIST="8.0;8.6;8.9;9.0;12.0"`, `huggingface_hub[cli,hf_xet]>=0.32`. Le build échoue si `import sageattention` ou `import hf_xet` échoue. |
+| runtime | Copie `/workspace`, installe `git gcc libc6-dev ffmpeg aria2 wget curl libgl1 libglib2.0-0 libsm6 libxext6 libxrender1`. Le build échoue si `import cv2`, `gcc` ou `Python.h` manque (Triton compile une aide CUDA au premier import de ComfyUI). |
 
 Nodes :
 
@@ -46,7 +46,7 @@ Le workflow `.github/workflows/build-image.yml` pousse `ghcr.io/henrikandabusine
 
 1. Journaux sur le port `8189`, racine `/workspace/logs` seulement.
 2. `scripts/setup-prod.sh`. Échec → `POST {MASSCONTENT_BASE_URL}/api/workers/runpod/terminate`.
-3. Attente de `http://127.0.0.1:8188/system_stats` pendant **5400 s**. Silence → même `terminate`.
+3. Attente de `http://127.0.0.1:8188/system_stats` pendant **5400 s**. Silence, ou processus ComfyUI mort (`comfyui.pid`) → même `terminate`, tout de suite.
 4. `scripts/worker.py`.
 
 `setup-prod.sh` est idempotent. Un fichier de poids est « présent » seulement s'il n'a pas de sidecar `.aria2` **et** s'il dépasse son seuil : aria2c réserve la taille finale dès le début (`aria2c -x16 -s16 -c`). Sinon, repli `huggingface_hub` avec `HF_TOKEN`.
@@ -93,7 +93,7 @@ Graphe InfiniteTalk Single (nodes `ComfyUI-WanVideoWrapper`) :
 | Shift | 3 |
 | CFG | 1 (compagnon du LoRA distillé 4 pas) |
 | `audio_scale` | 1.0 |
-| Attention | `sageattn` sur compute capability **12.0**, sinon `sdpa` |
+| Attention | `sageattn` sur les compute capabilities compilées (**8.0, 8.6, 8.9, 9.0, 12.0**), sinon `sdpa` |
 | Block swap | 20 sur une carte 24 Go, 10 au-dessus |
 | Colormatch | `mkl` |
 | Prompt | `a person calmly speaking to the camera, talking naturally to a friend, realistic, highly detailed face, sharp` |

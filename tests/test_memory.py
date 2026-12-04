@@ -32,15 +32,28 @@ def test_block_swap_is_20_on_24gb_and_10_above():
     ("major", "minor", "expected"),
     [
         (12, 0, "sageattn"),
+        (9, 0, "sageattn"),
+        (8, 9, "sageattn"),
+        (8, 6, "sageattn"),
+        (8, 0, "sageattn"),
         (12, 1, "sdpa"),
-        (8, 9, "sdpa"),
-        (9, 0, "sdpa"),
         (10, 0, "sdpa"),
+        (7, 5, "sdpa"),
     ],
 )
-def test_attention_is_sage_only_on_the_compiled_arch(major, minor, expected):
+def test_attention_is_sage_only_on_the_compiled_archs(major, minor, expected):
     assert attention_mode(major, minor) == expected
     assert attention_mode(major, minor) != "sageattn_3"
+
+
+def test_sage_archs_match_the_build():
+    from pathlib import Path
+
+    from itlib.memory import SAGE_COMPILED_ARCHS
+
+    setup = (Path(__file__).resolve().parents[1] / "scripts/setup-prod.sh").read_text(encoding="utf-8")
+    built = setup.split('TORCH_CUDA_ARCH_LIST="', 1)[1].split('"', 1)[0]
+    assert {tuple(int(x) for x in a.split(".")) for a in built.split(";")} == set(SAGE_COMPILED_ARCHS)
 
 
 def test_rife_needs_three_copies_with_the_margin():
@@ -72,7 +85,7 @@ def test_plan_on_24gb_swaps_more_and_skips_rife_when_memory_is_tight():
     gpu = GpuInfo(total_bytes=24 * GIB, free_bytes=2 * GIB, major=8, minor=9)
     plan = plan_generation(60.0, gpu, 720, 1280)
     assert plan["block_swap"] == 20
-    assert plan["attention"] == "sdpa"
+    assert plan["attention"] == "sageattn"
     assert plan["use_rife"] is False
     assert (plan["frames"] - 81) % 72 == 0
 
