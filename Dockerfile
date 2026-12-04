@@ -1,13 +1,13 @@
 # Two-stage InfiniteTalk image.
-# The build stage compiles SageAttention 2 for every card the server may rent
-# (compute capabilities 8.0, 8.6, 8.9, 9.0 and 12.0) and installs ComfyUI.
+# The build stage compiles SageAttention 2 for Ada (8.9) and Blackwell (12.0)
+# and installs ComfyUI.
 # The runtime stage keeps the libraries cv2 needs, plus gcc and the C headers:
 # Triton compiles a small CUDA helper the first time ComfyUI imports it.
 # Weights are not copied into either stage.
 
 FROM pytorch/pytorch:2.7.1-cuda12.8-cudnn9-devel AS build
 
-# Five architectures multiply nvcc memory: the GitHub runner has 16 GB.
+# Two architectures double nvcc memory: the GitHub runner has 16 GB.
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \

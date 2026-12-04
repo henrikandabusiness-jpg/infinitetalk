@@ -32,10 +32,10 @@ def test_block_swap_is_20_on_24gb_and_10_above():
     ("major", "minor", "expected"),
     [
         (12, 0, "sageattn"),
-        (9, 0, "sageattn"),
         (8, 9, "sageattn"),
-        (8, 6, "sageattn"),
-        (8, 0, "sageattn"),
+        (9, 0, "sdpa"),
+        (8, 6, "sdpa"),
+        (8, 0, "sdpa"),
         (12, 1, "sdpa"),
         (10, 0, "sdpa"),
         (7, 5, "sdpa"),

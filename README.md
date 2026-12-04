@@ -1,6 +1,6 @@
 # InfiniteTalk — worker ComfyUI (MASSCONTENT)
 
-Worker GPU pour la vidéo parlante InfiniteTalk Single. L'image Docker contient ComfyUI, quatre custom nodes et SageAttention 2 compilée pour toutes les cartes louées (A100, 3090, L4, 4090, H100, 5090). Les poids (~33 Go) et tous les secrets arrivent au démarrage, par variables d'environnement. Rien de confidentiel n'est écrit dans ce dépôt.
+Worker GPU pour la vidéo parlante InfiniteTalk Single. L'image Docker contient ComfyUI, quatre custom nodes et SageAttention 2 compilée pour les cartes Ada (L4, L40, 4090) et Blackwell (5090). Les poids (~33 Go) et tous les secrets arrivent au démarrage, par variables d'environnement. Rien de confidentiel n'est écrit dans ce dépôt.
 
 ## Architecture
 
@@ -26,7 +26,7 @@ Deux étages, bases `pytorch/pytorch:2.7.1-cuda12.8-cudnn9-devel` puis `runtime`
 
 | Étage | Rôle |
 | --- | --- |
-| build | `IT_ENV_ONLY=1 scripts/setup-prod.sh`. Clone ComfyUI dans `/workspace/ComfyUI`, venv `/workspace/venv` (`--system-site-packages`), les quatre nodes et leurs requirements, SageAttention **2.2.0** compilée avec `TORCH_CUDA_ARCH_LIST="8.0;8.6;8.9;9.0;12.0"`, `huggingface_hub[cli,hf_xet]>=0.32`. Le build échoue si `import sageattention` ou `import hf_xet` échoue. |
+| build | `IT_ENV_ONLY=1 scripts/setup-prod.sh`. Clone ComfyUI dans `/workspace/ComfyUI`, venv `/workspace/venv` (`--system-site-packages`), les quatre nodes et leurs requirements, SageAttention **2.2.0** compilée avec `TORCH_CUDA_ARCH_LIST="8.9;12.0"` (pas 9.0 : la v2.2.0 compile son module sm90 pour toutes les cibles et ptxas refuse), `huggingface_hub[cli,hf_xet]>=0.32`. Le build échoue si `import sageattention` ou `import hf_xet` échoue. |
 | runtime | Copie `/workspace`, installe `git gcc libc6-dev ffmpeg aria2 wget curl libgl1 libglib2.0-0 libsm6 libxext6 libxrender1`. Le build échoue si `import cv2`, `gcc` ou `Python.h` manque (Triton compile une aide CUDA au premier import de ComfyUI). |
 
 Nodes :
@@ -93,7 +93,7 @@ Graphe InfiniteTalk Single (nodes `ComfyUI-WanVideoWrapper`) :
 | Shift | 3 |
 | CFG | 1 (compagnon du LoRA distillé 4 pas) |
 | `audio_scale` | 1.0 |
-| Attention | `sageattn` sur les compute capabilities compilées (**8.0, 8.6, 8.9, 9.0, 12.0**), sinon `sdpa` |
+| Attention | `sageattn` sur les compute capabilities compilées (**8.9, 12.0**), sinon `sdpa` |
 | Block swap | 20 sur une carte 24 Go, 10 au-dessus |
 | Colormatch | `mkl` |
 | Prompt | `a person calmly speaking to the camera, talking naturally to a friend, realistic, highly detailed face, sharp` |

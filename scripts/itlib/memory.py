@@ -37,7 +37,7 @@ def block_swap_for_vram(total_bytes: int) -> int:
 
 
 # Must match TORCH_CUDA_ARCH_LIST in scripts/setup-prod.sh.
-SAGE_COMPILED_ARCHS = frozenset({(8, 0), (8, 6), (8, 9), (9, 0), (12, 0)})
+SAGE_COMPILED_ARCHS = frozenset({(8, 9), (12, 0)})
 
 
 def attention_mode(major: int, minor: int) -> str:
