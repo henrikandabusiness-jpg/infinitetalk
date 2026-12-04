@@ -49,6 +49,8 @@ def test_fixed_recipe():
     assert workflow["11"]["inputs"]["width"] == 720
     assert workflow["11"]["inputs"]["height"] == 1280
     assert workflow["5"]["inputs"]["positive_prompt"] == PROMPT
+    assert workflow["6"]["class_type"] == "CLIPVisionLoader"
+    assert workflow["6"]["inputs"]["clip_name"].endswith("clip_vision_h.safetensors")
     assert workflow["13"]["inputs"]["blocks_to_swap"] == 10
     assert workflow["14"]["inputs"]["attention_mode"] == "sageattn"
     assert "compile_args" not in workflow["14"]["inputs"]
