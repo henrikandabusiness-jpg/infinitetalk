@@ -97,13 +97,12 @@ def build_workflow(
                 "force_offload": True,
             },
         },
+        # ComfyUI's own loader, as in the InfiniteTalk example of WanVideoWrapper.
+        # LoadWanVideoClipTextEncoder refuses clip_vision_h: it wants the
+        # open-clip-xlm-roberta model (no "log_scale" key → ValueError, test of 4 Dec 2026).
         "6": {
-            "class_type": "LoadWanVideoClipTextEncoder",
-            "inputs": {
-                "model_name": CLIP_MODEL.comfy_name,
-                "precision": "fp16",
-                "load_device": "offload_device",
-            },
+            "class_type": "CLIPVisionLoader",
+            "inputs": {"clip_name": CLIP_MODEL.comfy_name},
         },
         "7": {
             "class_type": "WanVideoClipVisionEncode",
