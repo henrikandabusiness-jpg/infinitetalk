@@ -126,7 +126,10 @@ def progress_loop(stop, interval, read_log, started, clock, post, machine_id, jo
             "imagesDone": done,
             "imagesTotal": total,
             "pace": pace_images_per_second(done, clock() - started),
-            "logTail": last_log_lines(text),
+            # The server validates a string: a list made it answer 400, the
+            # heartbeat was never recorded and the watchdog killed the render
+            # after 15 min (test of 4 Dec 2026).
+            "logTail": "\n".join(last_log_lines(text)),
         }
         try:
             post(payload)

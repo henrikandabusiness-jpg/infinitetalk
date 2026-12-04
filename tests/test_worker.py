@@ -305,6 +305,7 @@ def test_progress_loop_posts_images_pace_and_fifty_lines():
     assert posts[0]["imagesDone"] == 10
     assert posts[0]["imagesTotal"] == 81
     assert posts[0]["pace"] == 2
-    assert len(posts[0]["logTail"]) == 50
-    assert posts[0]["logTail"][-1] == "gen PROGRESSION images=10/81"
+    assert isinstance(posts[0]["logTail"], str)
+    assert len(posts[0]["logTail"].splitlines()) == 50
+    assert posts[0]["logTail"].splitlines()[-1] == "gen PROGRESSION images=10/81"
     assert posts[0]["machineId"] == "pod-1"
