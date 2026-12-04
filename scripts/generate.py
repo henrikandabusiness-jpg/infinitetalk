@@ -154,7 +154,10 @@ def _watch(base: str, prompt_id: str, client_id: str, num_frames: int, state: di
                             )
                             if failed or state.get("rife_started"):
                                 raise InterpolationCrash("interpolation failed")
-                            raise ComfyError("execution error")
+                            raise ComfyError(
+                                f"execution error in {node_type} (node {node_id}): "
+                                f"{data.get('exception_type')}: {str(data.get('exception_message'))[:500]}"
+                            )
         entry = fetch_history(base, prompt_id, opener=opener)
         if entry and history_finished(entry):
             failure = failure_from_history(entry, bool(state.get("rife_started")))
@@ -259,7 +262,7 @@ def main(argv: list[str]) -> int:
         print("gen REFUSED memory below physical floor", flush=True)
         return REFUSE_EXIT
     except Exception as exc:
-        print(f"gen ERROR {exc.__class__.__name__}", flush=True)
+        print(f"gen ERROR {exc.__class__.__name__}: {str(exc)[:1000]}", flush=True)
         return 1
 
 

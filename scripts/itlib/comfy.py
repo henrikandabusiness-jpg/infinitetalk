@@ -18,6 +18,10 @@ from itlib.progress import estimate_images, rife_node_failed
 LOOPBACK = {"127.0.0.1", "localhost"}
 
 
+# ComfyUI's own words, cut short: they end up in the job error the server keeps.
+DETAIL_CHARS = 800
+
+
 class ComfyError(RuntimeError):
     pass
 
@@ -97,9 +101,14 @@ def queue_prompt(base_url: str, workflow: dict, client_id: str, opener=None) -> 
         with _open(opener, request, 60) as response:
             payload = json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
-        raise ComfyError(f"prompt rejected: http {exc.code}") from exc
+        try:
+            detail = exc.read().decode("utf-8", errors="replace")
+        except Exception:
+            detail = ""
+        raise ComfyError(f"prompt rejected: http {exc.code} {detail[:DETAIL_CHARS]}".rstrip()) from exc
     if payload.get("error") or payload.get("node_errors"):
-        raise ComfyError("prompt rejected by ComfyUI")
+        detail = json.dumps({"error": payload.get("error"), "node_errors": payload.get("node_errors")})
+        raise ComfyError(f"prompt rejected by ComfyUI {detail[:DETAIL_CHARS]}")
     prompt_id = payload.get("prompt_id")
     if not prompt_id:
         raise ComfyError("ComfyUI did not return a prompt id")
@@ -251,4 +260,9 @@ def failure_from_history(entry: dict, rife_started: bool) -> Exception | None:
     failed_rife = rife_node_failed(node_type, None if node_id is None else str(node_id), RIFE_NODE)
     if failed_rife or rife_started:
         return InterpolationCrash("interpolation failed")
-    return ComfyError(f"comfy failed in node {node_type or node_id or 'unknown'}")
+    message = ""
+    for item in (status.get("messages") or []):
+        if isinstance(item, (list, tuple)) and len(item) > 1 and item[0] == "execution_error" and isinstance(item[1], dict):
+            message = f": {item[1].get('exception_type')}: {str(item[1].get('exception_message'))[:500]}"
+            break
+    return ComfyError(f"comfy failed in node {node_type or node_id or 'unknown'}{message}")
