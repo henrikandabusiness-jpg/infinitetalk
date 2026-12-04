@@ -22,7 +22,7 @@ def test_setup_pins_loopback_aria2_and_the_four_nodes():
         "Fannovel16/ComfyUI-Frame-Interpolation",
     ):
         assert repo in text
-    assert "TORCH_CUDA_ARCH_LIST=\"12.0\"" in text
+    assert "TORCH_CUDA_ARCH_LIST=\"8.9;12.0\"" in text
     assert "SageAttention.git@v2.2.0" in text
     assert "huggingface_hub[cli,hf_xet]>=0.32" in text
 
@@ -44,6 +44,8 @@ def test_dockerfile_is_two_stage_and_checks_imports():
     assert 'import sageattention' in text
     assert 'import hf_xet' in text
     assert 'import cv2' in text
+    runtime = text.split("FROM pytorch/pytorch:2.7.1-cuda12.8-cudnn9-runtime", 1)[1]
+    assert "gcc" in runtime and "libc6-dev" in runtime and "Python.h" in runtime
     for package in ("git", "ffmpeg", "aria2", "wget", "curl", "libgl1", "libglib2.0-0", "libsm6", "libxext6", "libxrender1"):
         assert package in text
 

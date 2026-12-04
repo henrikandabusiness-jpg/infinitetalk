@@ -121,9 +121,12 @@ PY
   then
     "${PY}" -m pip uninstall -y sageattention || true
     "${PY}" -m pip install ninja packaging
-    # Compile SageAttention 2 for Blackwell (sm_120). Do not install the
-    # third generation of that project.
-    TORCH_CUDA_ARCH_LIST="12.0" \
+    # Compile SageAttention 2 for Ada (8.9: L4, L40, 4090) and Blackwell
+    # (12.0: 5090). Not 9.0: v2.2.0 builds its sm90 module with the flags of
+    # every target, and ptxas rejects wgmma on sm_89. Not 8.0/8.6 either: they
+    # would pull that module in on mixed builds. Other cards run sdpa.
+    # Do not install the third generation of that project.
+    TORCH_CUDA_ARCH_LIST="8.9;12.0" \
       EXT_PARALLEL="${EXT_PARALLEL:-4}" \
       MAX_JOBS="${MAX_JOBS:-4}" \
       NVCC_APPEND_FLAGS="${NVCC_APPEND_FLAGS:---threads 8}" \

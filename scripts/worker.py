@@ -177,6 +177,22 @@ def probe_mp4_duration(path: Path) -> float:
     return float(completed.stdout.strip())
 
 
+ERROR_TAIL_LINES = 15
+ERROR_TAIL_CHARS = 1500
+
+
+def error_log_tail(log_path: Path) -> str:
+    """Last lines of a failed render's log, for the error sent to the server."""
+    try:
+        text = log_path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
+    tail = "\n".join(last_log_lines(text, ERROR_TAIL_LINES)).strip()
+    if not tail:
+        return ""
+    return "\n" + tail[-ERROR_TAIL_CHARS:]
+
+
 def execute_job(
     job,
     config: WorkerConfig,
@@ -256,7 +272,8 @@ def execute_job(
         if code == REFUSE_EXIT:
             raise RuntimeError("refused: memory below physical floor")
         if code != 0:
-            raise RuntimeError(f"generate exited {code}")
+            # The machine stops soon after: the log tail is the only trace the server keeps.
+            raise RuntimeError(f"generate exited {code}" + error_log_tail(log_path))
         upload(job.upload_url, str(output))
         try:
             video_duration = probe_duration(output)

@@ -183,7 +183,8 @@ def test_failed_generate_does_not_upload_but_completes(tmp_path):
         start_progress=lambda stop: None,
     )
     assert uploads == []
-    assert completes[0]["error"]
+    assert completes[0]["error"].startswith("generate exited 1")
+    assert "gen ERROR boom" in completes[0]["error"]
     assert completes[0]["id"] == "job/1"
     assert completes[0]["machineId"] == "pod-1"
     assert completes[0]["videoDurationSec"] is None
