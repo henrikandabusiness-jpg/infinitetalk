@@ -59,6 +59,9 @@ for name in ("torch", "torchvision", "torchaudio"):
         lines.append(f"{name}=={metadata.version(name)}")
     except metadata.PackageNotFoundError:
         pass
+# transformers 5 dropped hidden_states from Wav2Vec2Encoder: MultiTalkWav2VecEmbeds
+# then fails with "'NoneType' object is not subscriptable" (test of 4 Dec 2026).
+lines.append("transformers>=4.50.3,<5")
 Path("/tmp/it-constraints.txt").write_text("\n".join(lines) + "\n")
 PY
 }
@@ -144,6 +147,8 @@ if not installed.startswith("2."):
     raise SystemExit(f"expected SageAttention 2, found {installed}")
 if not hub_version_ok(version("huggingface_hub")):
     raise SystemExit("huggingface_hub must be >= 0.32")
+if int(version("transformers").split(".", 1)[0]) >= 5:
+    raise SystemExit(f"transformers must stay below 5, found {version('transformers')}")
 PY
   touch "${STAMP}"
 }
